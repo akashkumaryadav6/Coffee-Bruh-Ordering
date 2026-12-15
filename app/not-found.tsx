@@ -1,0 +1,1 @@
+export default function NotFound(){return <main className="center"><section className="glass hero"><div className="bean">☕</div><p className="eyebrow">MENU NOT FOUND</p><h1>That link is missing</h1><p className="muted">Check the session code or ask the admin for today’s link.</p><a className="primary" href="/">Back to Coffee Dude</a></section></main>}
