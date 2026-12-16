@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { all, key, needRedis, type Person, type MenuItem, type Session, type Order } from '@/lib/data';
+import { all, key, needRedis, ADMIN_ORDER_PERSON_ID, type Person, type MenuItem, type Session, type Order } from '@/lib/data';
 import { error, requireAdmin } from '@/lib/api';
 
 export const runtime = 'nodejs';
@@ -33,12 +33,12 @@ export async function POST(req:NextRequest) {
     const people=body.people.map(x=>z.object({id:z.string(),name:z.string().min(1),isActive:z.boolean(),createdAt:z.string()}).parse(x));
     const menu=body.menu.map(x=>z.object({id:z.string(),category:z.enum(['Food','Drink']),name:z.string(),size:z.string().nullable(),price:z.number().nonnegative().nullable(),isAvailable:z.boolean()}).parse(x));
     const sessions=body.sessions.map(x=>z.object({id:z.string(),date:z.string(),code:z.string().regex(/^(?:[A-HJ-NP-Z2-9]{6}|[A-Z]{3,12}-[A-Z]{3,12})$/),status:z.enum(['open','locked']),peopleCount:z.number().optional(),createdAt:z.string(),updatedAt:z.string()}).parse(x));
-    const orderSchema=z.object({personId:z.string(),personNameSnapshot:z.string(),createdAt:z.string(),updatedAt:z.string(),drink:z.object({name:z.string(),size:z.string().nullable().optional(),qty:z.number().int().min(1).max(10),unitPriceSnapshot:z.number().nonnegative().nullable()}).nullable(),food:z.object({name:z.string(),qty:z.number().int().min(1).max(10),unitPriceSnapshot:z.number().nonnegative().nullable()}).nullable(),drinkDelivered:z.boolean(),foodDelivered:z.boolean(),totalAmount:z.number().nonnegative().nullable()}).refine(o=>o.drink||o.food,'An order must contain food or a drink.');
+    const orderSchema=z.object({personId:z.string(),personNameSnapshot:z.string(),createdAt:z.string(),updatedAt:z.string(),drink:z.object({name:z.string(),size:z.string().nullable().optional(),qty:z.number().int().min(1).safe(),unitPriceSnapshot:z.number().nonnegative().nullable()}).nullable(),food:z.object({name:z.string(),qty:z.number().int().min(1).safe(),unitPriceSnapshot:z.number().nonnegative().nullable()}).nullable(),adminItems:z.array(z.object({id:z.string(),category:z.enum(['Food','Drink']),name:z.string(),size:z.string().nullable().optional(),qty:z.number().int().min(1).safe(),unitPriceSnapshot:z.number().nonnegative().nullable(),delivered:z.boolean()})).optional(),drinkDelivered:z.boolean(),foodDelivered:z.boolean(),totalAmount:z.number().nonnegative().nullable()}).refine(o=>o.drink||o.food||o.adminItems?.length,'An order must contain food, a drink, or Admin order items.');
     const orders=body.orders.map(x=>({sessionId:x.sessionId,personId:x.personId,order:orderSchema.parse(x.order)}));
     const ids=new Set(people.map(p=>p.id)),sessionIds=new Set(sessions.map(s=>s.id));
     if(ids.size!==people.length||sessionIds.size!==sessions.length)throw new Error('Backup contains duplicate people or sessions.');
     if(new Set(sessions.map(s=>s.date)).size!==sessions.length||new Set(sessions.map(s=>s.code)).size!==sessions.length)throw new Error('Backup contains duplicate dates or session codes.');
-    const orderKeys=new Set<string>();for(const x of orders){const k=`${x.sessionId}:${x.personId}`;if(!sessionIds.has(x.sessionId)||!ids.has(x.personId)||x.order.personId!==x.personId||orderKeys.has(k))throw new Error('Backup contains an order with an invalid or repeated reference.');orderKeys.add(k)}
+    const orderKeys=new Set<string>();for(const x of orders){const k=`${x.sessionId}:${x.personId}`,isAdminOrder=x.personId===ADMIN_ORDER_PERSON_ID;if(!sessionIds.has(x.sessionId)||(!ids.has(x.personId)&&!isAdminOrder)||x.order.personId!==x.personId||orderKeys.has(k)||(isAdminOrder&&!x.order.adminItems?.length)||(!isAdminOrder&&x.order.adminItems?.length))throw new Error('Backup contains an order with an invalid or repeated reference.');orderKeys.add(k)}
     for(const s of await all<Session>(key.sessions)){
       for(const id of await r.smembers(key.orders(s.id)))await r.del(key.order(s.id,String(id)));
       await r.del(key.orders(s.id),key.session(s.id),key.date(s.date),key.code(s.code));

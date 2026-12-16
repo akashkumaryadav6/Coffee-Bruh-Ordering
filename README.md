@@ -27,6 +27,7 @@ See `.env.example`. Never expose these values in client-side code. `SESSION_SECR
 - Guest orders are checked against current menu data on the server. Each order stores price snapshots.
 - Admin pages poll the order data every five seconds while the page is visible.
 - The Orders, Checklist and Bill views refresh from Redis. Delivery flags persist server-side.
+- Admins can add a private Admin order with multiple food and drink items at custom quantities; it is excluded from the guest roster.
 - Prices can be added, edited, marked unavailable, or imported from `.xlsx` with column mapping and a Replace or Update strategy.
 - The Node.js Excel export includes an Orders sheet and an Item detail sheet. Locked sessions also enable high-resolution Drinks and Food PNG downloads and phone sharing.
 - History opens past sessions with read-only order and delivery details. JSON backup and validated restore are in Settings.

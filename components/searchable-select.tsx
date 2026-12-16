@@ -63,13 +63,14 @@ export default function SearchableSelect({id,value,options,placeholder,onChange}
       }
     }else if(event.key==='Escape'){
       setOpen(false);
+      event.stopPropagation();
     }else if(event.key==='Enter'&&open&&filtered[activeIndex]){
       event.preventDefault();
       choose(filtered[activeIndex]);
     }
   }
 
-  return <div className="searchSelect" ref={rootRef}>
+  return <div className="searchSelect" data-open={open} ref={rootRef}>
     <div className="searchSelectInput">
       <input
         id={id}

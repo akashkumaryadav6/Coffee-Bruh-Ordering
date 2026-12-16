@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { normalizeSessionCode, SESSION_CODE_PATTERN } from '@/lib/session-code';
 
@@ -8,6 +8,15 @@ export default function Home() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [transitionCode, setTransitionCode] = useState('');
+
+  useEffect(() => {
+    function clearTransitionOnReturn(event: PageTransitionEvent) {
+      if (event.persisted) setTransitionCode('');
+    }
+
+    window.addEventListener('pageshow', clearTransitionOnReturn);
+    return () => window.removeEventListener('pageshow', clearTransitionOnReturn);
+  }, []);
 
   function openMenu(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,7 +62,12 @@ export default function Home() {
         <div className="codeTransition" role="status" aria-label={`Opening menu with code ${transitionCode}`}>
           <span className="codeTrail codeTrailOne" aria-hidden="true">{transitionCode}</span>
           <span className="codeTrail codeTrailTwo" aria-hidden="true">{transitionCode}</span>
-          <span className="transitionCode">{transitionCode}</span>
+          <span
+            className="transitionCode"
+            style={{ fontSize: `clamp(16px, ${Math.min(11, 120 / transitionCode.length)}vw, 84px)` }}
+          >
+            {transitionCode}
+          </span>
           <span className="codeTrail codeTrailThree" aria-hidden="true">{transitionCode}</span>
           <span className="transitionCaption">Your menu is on its way</span>
         </div>
