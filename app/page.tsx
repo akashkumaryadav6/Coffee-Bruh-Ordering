@@ -28,9 +28,9 @@ export default function Home() {
 
     setError('');
     setTransitionCode(normalized);
-    window.setTimeout(() => {
+    window.requestAnimationFrame(() => {
       window.location.assign(`/s/${encodeURIComponent(normalized)}`);
-    }, 850);
+    });
   }
 
   return (
